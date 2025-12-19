@@ -1,0 +1,34 @@
+version: "3.9"
+
+services:
+  app:
+    # Construye con tu Dockerfile
+    build: .
+    image: plataforma-tickets:latest
+    container_name: plataforma-tickets
+    depends_on:
+      - rabbit
+    environment:
+      # broker para colas
+      RABBITMQ_HOST: rabbit
+      RABBITMQ_PORT: 5672
+      # ruta tipo EFS (bind local)
+      EFS_PATH: /mnt/efs/tickets
+      # bucket S3 (solo meta/clave; el SDK usará tus credenciales locales si las configuras)
+      EVENT_TICKETS_BUCKET: tickets-bucket
+      # Activa seguridad JWT si ya tienes IDaaS listo
+      # SPRING_PROFILES_ACTIVE: "seguridad"
+      # OAUTH_ISSUER_URI: "https://<tu-tenant>/.well-known/openid-configuration"
+    volumes:
+      - ./efs:/mnt/efs/tickets
+    ports:
+      - "8080:8080"
+    restart: unless-stopped
+
+  rabbit:
+    image: rabbitmq:3-management
+    container_name: rabbit
+    ports:
+      - "5672:5672"    # AMQP
+      - "15672:15672"  # consola web
+    restart: unless-stopped
